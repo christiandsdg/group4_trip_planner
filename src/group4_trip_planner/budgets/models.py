@@ -1,6 +1,9 @@
 from decimal import Decimal
+
 from sqlalchemy.orm import Mapped, mapped_column
+
 from group4_trip_planner.db import Base, Money
+
 
 class Budget(Base):
     __tablename__ = "budgets"

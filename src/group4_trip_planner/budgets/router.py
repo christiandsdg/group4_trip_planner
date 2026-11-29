@@ -24,13 +24,16 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 class NewBudget(BaseModel):
     """What the client sends to create a budget."""
+
     trip_id: int
     limit_amount: Decimal = Field(gt=0, decimal_places=2)
 
 
 class BudgetOut(NewBudget):
     """What the API returns: a stored budget, with its id."""
+
     id: int
+
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
 def create_budget(new_budget: NewBudget, session: SessionDep) -> BudgetOut:
@@ -40,6 +43,7 @@ def create_budget(new_budget: NewBudget, session: SessionDep) -> BudgetOut:
     return BudgetOut(
         id=budget.id, trip_id=budget.trip_id, limit_amount=budget.limit_amount
     )
+
 
 @router.get("/")
 def list_budgets(session: SessionDep) -> list[BudgetOut]:
