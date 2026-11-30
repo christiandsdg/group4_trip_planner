@@ -28,7 +28,7 @@ Each module has its own package, API router (under `/api/<module>`) and Streamli
 | 1 | Travelers | Vince | `/api/travelers` | Traveler (name, email)                                                                        | Total paid by each traveler |
 | 2 | Trips | Jesus | `/api/trips` | Trip (name, destination, start and end date), plus which travelers are on it                  | Trip length and days until departure |
 | 3 | Bookings | Maria | `/api/bookings` | Booking (trip, type, description, cost)                                                       | Total booked cost per trip |
-| 4 | Expenses & settle-up | Christian | `/api/expenses` | Expense (trip, paid_by_traveler_id, amount, date), split equally between the trip's travelers | Net balance per traveler and who owes whom |
+| 4 | Expenses & settle-up | Christian | `/api/expenses` | Expense (trip, paid_by_traveler_id, description, amount, expense_date), split equally between the trip's travelers | Net balance per traveler and who owes whom |
 | 5 | Currency | Nargiz | `/api/currency` | Exchange rate (from currency, to currency, rate)                                              | An amount converted to another currency |
 | 6 | Budget | Ben | `/api/budgets` | Budget (trip, limit_amount)                                                                   | Budget left = limit − bookings − expenses |
 
