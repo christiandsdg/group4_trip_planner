@@ -8,6 +8,7 @@ from group4_trip_planner.budgets.router import router as budgets_router
 from group4_trip_planner.currency.router import router as currency_router
 from group4_trip_planner.db import Base, engine
 from group4_trip_planner.expenses.router import router as expenses_router
+from group4_trip_planner.trips.router import router as trips_router
 
 
 @asynccontextmanager
@@ -21,3 +22,4 @@ app.include_router(budgets_router)
 app.include_router(expenses_router)
 app.include_router(currency_router)
 app.include_router(bookings_router)
+app.include_router(trips_router)
