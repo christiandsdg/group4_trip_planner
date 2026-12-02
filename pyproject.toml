@@ -7,7 +7,11 @@ authors = [
     { name = "Christian Da Silva De Goes", email = "234804319+christiandsdg@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "fastapi[standard]>=0.165.0",
+    "psycopg[binary]>=3.3.9",
+    "sqlalchemy>=2.1.9",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.19,<0.13.0"]
