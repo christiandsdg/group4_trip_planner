@@ -94,3 +94,12 @@ uv run --env-file .env fastapi dev src/group4_trip_planner/main.py
 **Docker must be running.** `docker compose up -d db` starts the PostgreSQL database in the background; `docker compose down` stops it.
 
 Open the address the terminal prints (normally http://127.0.0.1:8000). The interactive documentation, where every endpoint can be tried, is at http://127.0.0.1:8000/docs.
+
+**Everything in Docker** (database and API together):
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+The API runs at http://localhost:8000/docs. Stop it with Ctrl+C and `docker compose down`.
