@@ -6,9 +6,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from group4_trip_planner.expenses import router as expenses
+from group4_trip_planner.expenses.router import settle, split_equally
 from group4_trip_planner.main import app
 from group4_trip_planner.travelers.models import Traveler
-from group4_trip_planner.trips.models import Trip
+from group4_trip_planner.trips.models import Trip, TripTraveler
 
 DINNER = {
     "trip_id": 1,
@@ -116,3 +117,94 @@ def test_delete_expense(client):
 
     assert response.status_code == 204
     assert client.get("/api/expenses/1").status_code == 404
+
+
+# ---------- Settle-up: the calculation on its own ----------
+
+
+def test_one_person_pays_for_two():
+    paid, share = split_equally([1, 2], [(1, 6000)])
+
+    assert paid == {1: 6000, 2: 0}
+    assert share == {1: 3000, 2: 3000}
+
+
+def test_leftover_cents_go_to_the_first_travelers():
+    _, share = split_equally([1, 2, 3], [(1, 1000)])
+
+    # 10.00 between three: 3.34 + 3.33 + 3.33
+    assert share == {1: 334, 2: 333, 3: 333}
+    assert sum(share.values()) == 1000
+
+
+def test_payer_not_on_the_trip_list_still_counts():
+    paid, share = split_equally([1, 2], [(3, 3000)])
+
+    assert paid[3] == 3000
+    assert share == {1: 1000, 2: 1000, 3: 1000}
+
+
+def test_settle_matches_biggest_debt_with_biggest_credit():
+    payments = settle({1: 6000, 2: 2000, 3: -4000, 4: -4000})
+
+    assert payments == [(3, 1, 4000), (4, 1, 2000), (4, 2, 2000)]
+
+
+def test_nothing_to_settle_when_everyone_paid_the_same():
+    assert settle({1: 0, 2: 0}) == []
+
+
+# ---------- Settle-up: through the API ----------
+
+
+@pytest.fixture
+def three_travelers(client, session):
+    """Trip 1 with travelers Ana (1), Ben (2) and Carla (3) on it."""
+    session.add_all(
+        [
+            Traveler(name="Ben", email="ben@example.com"),
+            Traveler(name="Carla", email="carla@example.com"),
+        ]
+    )
+    session.commit()
+    session.add_all([TripTraveler(trip_id=1, traveler_id=i) for i in (1, 2, 3)])
+    session.commit()
+    return client
+
+
+def test_balances_for_unknown_trip_is_404(three_travelers):
+    response = three_travelers.get("/api/expenses/balances", params={"trip_id": 99})
+
+    assert response.status_code == 404
+
+
+def test_balances_without_expenses(three_travelers):
+    response = three_travelers.get("/api/expenses/balances", params={"trip_id": 1})
+
+    assert response.status_code == 200
+    assert response.json()["total_spent"] == "0.00"
+    assert response.json()["payments"] == []
+
+
+def test_balances_and_payments(three_travelers):
+    # Ana pays 90.00 and Ben 30.00: 120.00 in total, 40.00 each
+    three_travelers.post("/api/expenses/", json={**DINNER, "amount": "90.00"})
+    three_travelers.post(
+        "/api/expenses/",
+        json={**DINNER, "paid_by_traveler_id": 2, "amount": "30.00"},
+    )
+
+    response = three_travelers.get("/api/expenses/balances", params={"trip_id": 1})
+    result = response.json()
+
+    assert response.status_code == 200
+    assert result["total_spent"] == "120.00"
+    assert {b["name"]: b["net"] for b in result["balances"]} == {
+        "Ana": "50.00",
+        "Ben": "-10.00",
+        "Carla": "-40.00",
+    }
+    assert result["payments"] == [
+        {"from_traveler_id": 3, "to_traveler_id": 1, "amount": "40.00"},
+        {"from_traveler_id": 2, "to_traveler_id": 1, "amount": "10.00"},
+    ]
