@@ -116,4 +116,3 @@ def test_delete_expense(client):
 
     assert response.status_code == 204
     assert client.get("/api/expenses/1").status_code == 404
-    

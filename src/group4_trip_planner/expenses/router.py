@@ -109,4 +109,3 @@ def delete_expense(expense_id: int, session: SessionDep) -> None:
     expense = find_expense(session, expense_id)
     session.delete(expense)
     session.commit()
-    

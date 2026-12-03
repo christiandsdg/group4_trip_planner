@@ -15,4 +15,3 @@ class Expense(Base):
     description: Mapped[str]
     amount: Mapped[Decimal] = mapped_column(Money)
     expense_date: Mapped[date]
-    
