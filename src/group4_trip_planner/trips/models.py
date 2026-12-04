@@ -22,5 +22,4 @@ class TripTraveler(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     trip_id: Mapped[int] = mapped_column(ForeignKey("trips.id"))
-    # becomes ForeignKey("travelers.id") once Travelers is merged
-    traveler_id: Mapped[int]
+    traveler_id: Mapped[int] = mapped_column(ForeignKey("travelers.id"))
