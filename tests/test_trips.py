@@ -5,12 +5,19 @@ from fastapi import HTTPException
 import pytest
 from pydantic import ValidationError
 
+from decimal import Decimal
+
+from group4_trip_planner.bookings.models import Booking
+from group4_trip_planner.budgets.models import Budget
+from group4_trip_planner.expenses.models import Expense
+
 from group4_trip_planner.travelers.models import Traveler
 from group4_trip_planner.trips.models import Trip, TripTraveler
 from group4_trip_planner.trips.router import (
     AddTripTraveler,
     NewTrip,
     add_trip_traveler,
+    delete_trip,
     get_trip_summary,
     list_trip_travelers,
 )
@@ -200,3 +207,100 @@ def test_add_trip_traveler_duplicate(session):
 
     assert exc.value.status_code == 409
     assert len(list_trip_travelers(trip_id=trip.id, session=session)) == 1
+
+
+def test_delete_trip_removes_links_but_keeps_traveler(session):
+    trip = Trip(
+        name="Madrid weekend",
+        destination="Madrid",
+        start_date=date(2027, 1, 10),
+        end_date=date(2027, 1, 12),
+    )
+    traveler = Traveler(name="Jesus", email="jesus@example.com")
+    session.add_all([trip, traveler])
+    session.commit()
+
+    membership = TripTraveler(
+        trip_id=trip.id,
+        traveler_id=traveler.id,
+    )
+    session.add(membership)
+    session.commit()
+
+    trip_id = trip.id
+    traveler_id = traveler.id
+    membership_id = membership.id
+
+    response = delete_trip(trip_id=trip_id, session=session)
+
+    assert response.status_code == 204
+    assert response.body == b""
+
+    session.expunge_all()
+    assert session.get(Trip, trip_id) is None
+    assert session.get(TripTraveler, membership_id) is None
+    assert session.get(Traveler, traveler_id) is not None
+
+
+def test_delete_trip_missing_trip(session):
+    with pytest.raises(HTTPException) as exc:
+        delete_trip(trip_id=999, session=session)
+
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Trip not found"
+
+
+@pytest.mark.parametrize("record_type", ["booking", "budget", "expense"])
+def test_delete_trip_with_related_records_is_rejected(session, record_type):
+    trip = Trip(
+        name="Madrid weekend",
+        destination="Madrid",
+        start_date=date(2027, 1, 10),
+        end_date=date(2027, 1, 12),
+    )
+    traveler = Traveler(name="Jesus", email="jesus@example.com")
+    session.add_all([trip, traveler])
+    session.commit()
+
+    if record_type == "booking":
+        record = Booking(
+            trip_id=trip.id,
+            type="hotel",
+            description="Madrid hotel",
+            cost=Decimal("100.00"),
+        )
+    elif record_type == "budget":
+        record = Budget(
+            trip_id=trip.id,
+            limit_amount=Decimal("500.00"),
+        )
+    else:
+        record = Expense(
+            trip_id=trip.id,
+            paid_by_traveler_id=traveler.id,
+            description="Dinner",
+            amount=Decimal("25.00"),
+            expense_date=date(2027, 1, 10),
+        )
+
+    membership = TripTraveler(
+        trip_id=trip.id,
+        traveler_id=traveler.id,
+    )
+    session.add_all([record, membership])
+    session.commit()
+
+    trip_id = trip.id
+    record_id = record.id
+    membership_id = membership.id
+    record_model = type(record)
+
+    with pytest.raises(HTTPException) as exc:
+        delete_trip(trip_id=trip_id, session=session)
+
+    assert exc.value.status_code == 409
+
+    session.expunge_all()
+    assert session.get(Trip, trip_id) is not None
+    assert session.get(record_model, record_id) is not None
+    assert session.get(TripTraveler, membership_id) is not None
