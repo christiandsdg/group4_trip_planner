@@ -494,6 +494,9 @@ document.getElementById("dashboard-trip").addEventListener("change", async (even
     const bookingsSection = document.createElement("div");
 content.append(bookingsSection);
 loadDashboardBookings(trip.id, bookingsSection);
+const budgetSection = document.createElement("div");
+content.append(budgetSection);
+loadDashboardBudget(trip.id, budgetSection);
     message.textContent = "";
   } catch (error) {
     if (!isCurrent()) return;
@@ -550,6 +553,77 @@ async function loadDashboardBookings(tripId, container) {
     }
   } catch (error) {
     container.textContent = "Could not load bookings. Select the trip again to retry.";
+    console.error(error);
+  }
+}
+async function loadDashboardBudget(tripId, container) {
+  container.textContent = "Loading budget...";
+
+  try {
+    const response = await fetch(`${API_URL}/api/budgets/`);
+
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status}`);
+    }
+
+    const allBudgets = await response.json();
+    const budgets = allBudgets.filter(
+      (budget) => budget.trip_id === tripId
+    );
+
+    const heading = document.createElement("h4");
+    heading.textContent = "Budget";
+    container.replaceChildren(heading);
+
+    if (budgets.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "No budget set for this trip yet.";
+      container.append(empty);
+      return;
+    }
+
+    // The API allows multiple budgets, so display each separately.
+    for (const budget of budgets) {
+      const summaryResponse = await fetch(
+        `${API_URL}/api/budgets/${budget.id}/summary`
+      );
+
+      if (!summaryResponse.ok) {
+        throw new Error("Could not load budget summary.");
+      }
+
+      const summary = await summaryResponse.json();
+      const card = document.createElement("article");
+      card.className = "trip-card";
+
+      const title = document.createElement("h4");
+      title.textContent = `Budget #${budget.id}`;
+      card.append(title);
+
+      const amounts = [
+        ["Budget limit", summary.limit_amount],
+        ["Bookings", summary.bookings_total],
+        ["Expenses", summary.expenses_total],
+        ["Remaining", summary.left],
+      ];
+
+      for (const [label, amount] of amounts) {
+        const line = document.createElement("p");
+        line.textContent = `${label}: €${Number(amount).toFixed(2)}`;
+        card.append(line);
+      }
+
+      const status = document.createElement("p");
+      status.textContent = summary.over_budget
+        ? "Over budget"
+        : "Within budget";
+
+      card.append(status);
+      container.append(card);
+    }
+  } catch (error) {
+    container.textContent =
+      "Could not load the budget. Select the trip again to retry.";
     console.error(error);
   }
 }
