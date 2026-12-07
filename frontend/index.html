@@ -12,8 +12,15 @@
     <h1>Trip Planner</h1>
     <p>Plan your next trip together.</p>
   </header>
-
-  <main>
+<nav aria-label="Main navigation">
+  <button id="show-trips" type="button" aria-pressed="true">
+    Trips
+  </button>
+  <button id="show-dashboard" type="button" aria-pressed="false">
+    Dashboard
+  </button>
+</nav>
+  <main id="trips-page">
     <section aria-labelledby="create-heading">
       <h2 id="create-heading">Create a trip</h2>
 
@@ -87,5 +94,19 @@
 </div>
     </section>
   </main>
+  <main id="dashboard-page" hidden>
+  <section aria-labelledby="dashboard-heading">
+    <h2 id="dashboard-heading">Your travel dashboard</h2>
+    <p>Choose a trip to see its overview.</p>
+
+    <label for="dashboard-trip">Choose a trip</label>
+    <select id="dashboard-trip" disabled>
+      <option value="">Select a trip</option>
+    </select>
+
+    <p id="dashboard-message" role="status"></p>
+    <div id="dashboard-content"></div>
+  </section>
+</main>
 </body>
 </html>

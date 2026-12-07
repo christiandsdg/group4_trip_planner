@@ -361,3 +361,141 @@ travelerForm.addEventListener("submit", async (event) => {
       travelerSelect.disabled || !travelerSelect.value;
   }
 });
+const tripsPage = document.getElementById("trips-page");
+const dashboardPage = document.getElementById("dashboard-page");
+const tripsTab = document.getElementById("show-trips");
+const dashboardTab = document.getElementById("show-dashboard");
+
+function switchPage(page) {
+  const isDashboard = page === "dashboard";
+
+  tripsPage.hidden = isDashboard;
+  dashboardPage.hidden = !isDashboard;
+
+  tripsTab.setAttribute("aria-pressed", String(!isDashboard));
+  dashboardTab.setAttribute("aria-pressed", String(isDashboard));
+}
+
+tripsTab.addEventListener("click", () => switchPage("trips"));
+dashboardTab.addEventListener("click", () => {
+  switchPage("dashboard");
+  loadDashboardTrips();
+});
+let dashboardTripsRequest = 0;
+
+async function loadDashboardTrips() {
+  const requestId = ++dashboardTripsRequest;
+  const select = document.getElementById("dashboard-trip");
+  const message = document.getElementById("dashboard-message");
+  const content = document.getElementById("dashboard-content");
+
+  select.disabled = true;
+  select.replaceChildren(new Option("Select a trip", ""));
+  content.replaceChildren();
+  message.textContent = "Loading trips...";
+
+  try {
+    const response = await fetch(`${API_URL}/api/trips/`);
+
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status}`);
+    }
+
+    const trips = await response.json();
+
+    if (requestId !== dashboardTripsRequest) return;
+
+    for (const trip of trips) {
+      select.add(
+        new Option(`${trip.name} (#${trip.id})`, String(trip.id))
+      );
+    }
+
+    select.disabled = trips.length === 0;
+    message.textContent = trips.length
+      ? "Select a trip to view its overview."
+      : "No trips yet. Create one on the Trips page.";
+  } catch (error) {
+    if (requestId !== dashboardTripsRequest) return;
+    message.textContent =
+      "Could not load trips. Click Dashboard to try again.";
+    console.error(error);
+  }
+}
+let dashboardOverviewRequest = 0;
+
+document.getElementById("dashboard-trip").addEventListener("change", async (event) => {
+  const tripId = event.target.value;
+  const requestId = ++dashboardOverviewRequest;
+  const tripsVersion = dashboardTripsRequest;
+  const message = document.getElementById("dashboard-message");
+  const content = document.getElementById("dashboard-content");
+
+  const isCurrent = () =>
+    requestId === dashboardOverviewRequest &&
+    tripsVersion === dashboardTripsRequest;
+
+  content.replaceChildren();
+
+  if (!tripId) {
+    message.textContent = "Select a trip to view its overview.";
+    return;
+  }
+
+  message.textContent = "Loading overview...";
+
+  try {
+    const responses = await Promise.all([
+      fetch(`${API_URL}/api/trips/${tripId}`),
+      fetch(`${API_URL}/api/trips/${tripId}/summary`),
+      fetch(`${API_URL}/api/trips/${tripId}/travelers`),
+    ]);
+
+    if (responses.some((response) => !response.ok)) {
+      throw new Error("Could not load overview.");
+    }
+
+    const [trip, summary, travelers] = await Promise.all(
+      responses.map((response) => response.json())
+    );
+
+    if (!isCurrent()) return;
+
+    const title = document.createElement("h3");
+    title.textContent = trip.name;
+
+    const destination = document.createElement("p");
+    destination.textContent =
+      `${trip.destination} · ${trip.start_date} → ${trip.end_date}`;
+
+    const duration = document.createElement("p");
+    duration.textContent =
+      `${summary.length_days} days · ` +
+      `${summary.days_until_departure} days until departure`;
+
+    const heading = document.createElement("h4");
+    heading.textContent = `Travelers (${travelers.length})`;
+
+    const list = document.createElement("ul");
+
+    for (const traveler of travelers) {
+      const item = document.createElement("li");
+      item.textContent = `${traveler.name} (${traveler.email})`;
+      list.append(item);
+    }
+
+    if (travelers.length === 0) {
+      const item = document.createElement("li");
+      item.textContent = "No travelers added yet.";
+      list.append(item);
+    }
+
+    content.append(title, destination, duration, heading, list);
+    message.textContent = "";
+  } catch (error) {
+    if (!isCurrent()) return;
+    message.textContent =
+      "Could not load the overview. Select another trip and try again.";
+    console.error(error);
+  }
+});
