@@ -491,6 +491,9 @@ document.getElementById("dashboard-trip").addEventListener("change", async (even
     }
 
     content.append(title, destination, duration, heading, list);
+    const bookingsSection = document.createElement("div");
+content.append(bookingsSection);
+loadDashboardBookings(trip.id, bookingsSection);
     message.textContent = "";
   } catch (error) {
     if (!isCurrent()) return;
@@ -499,3 +502,54 @@ document.getElementById("dashboard-trip").addEventListener("change", async (even
     console.error(error);
   }
 });
+async function loadDashboardBookings(tripId, container) {
+  container.textContent = "Loading bookings...";
+
+  try {
+    const response = await fetch(`${API_URL}/api/bookings/`);
+
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status}`);
+    }
+
+    const allBookings = await response.json();
+    const bookings = allBookings.filter(
+      (booking) => booking.trip_id === tripId
+    );
+
+    const heading = document.createElement("h4");
+    heading.textContent = `Bookings (${bookings.length})`;
+
+    const list = document.createElement("ul");
+    let totalCents = 0;
+
+    for (const booking of bookings) {
+      // Convert decimal amounts to whole cents before adding.
+      const cents = Math.round(Number(booking.cost) * 100);
+      totalCents += cents;
+
+      const item = document.createElement("li");
+      item.textContent =
+        `${booking.type}: ${booking.description} — ` +
+        `€${(cents / 100).toFixed(2)}`;
+      list.append(item);
+    }
+
+    const total = document.createElement("p");
+    total.textContent =
+      `Total booking cost: €${(totalCents / 100).toFixed(2)}`;
+
+    container.replaceChildren(heading, total);
+
+    if (bookings.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "No bookings for this trip yet.";
+      container.append(empty);
+    } else {
+      container.append(list);
+    }
+  } catch (error) {
+    container.textContent = "Could not load bookings. Select the trip again to retry.";
+    console.error(error);
+  }
+}
