@@ -55,6 +55,25 @@
 
   <h4>Travelers</h4>
   <ul id="trip-travelers"></ul>
+  <h4>Edit this trip</h4>
+
+<form id="edit-trip-form">
+  <label for="edit-name">Trip name</label>
+  <input id="edit-name" type="text" required>
+
+  <label for="edit-destination">Destination</label>
+  <input id="edit-destination" type="text" required>
+
+  <label for="edit-start">Start date</label>
+  <input id="edit-start" type="date" required>
+
+  <label for="edit-end">End date</label>
+  <input id="edit-end" type="date" required>
+
+  <button type="submit" disabled>Save changes</button>
+</form>
+
+<p id="edit-message" role="status"></p>
 </div>
     </section>
   </main>

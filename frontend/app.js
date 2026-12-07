@@ -110,8 +110,21 @@ createForm.addEventListener("submit", async (event) => {
 });
 
 let detailsRequest = 0;
+let selectedTrip = null;
+let savingTrip = false;
 
 async function showTripDetails(trip) {
+      if (savingTrip) return;
+
+  selectedTrip = trip;
+  document.getElementById("edit-name").value = trip.name;
+  document.getElementById("edit-destination").value = trip.destination;
+  document.getElementById("edit-start").value = trip.start_date;
+  document.getElementById("edit-end").value = trip.end_date;
+  document.getElementById("edit-message").textContent = "";
+  document.querySelector(
+    '#edit-trip-form button[type="submit"]'
+  ).disabled = false;
   const requestId = ++detailsRequest;
   const details = document.getElementById("trip-details");
   const heading = document.getElementById("trip-details-title");
@@ -160,3 +173,63 @@ async function showTripDetails(trip) {
     console.error(error);
   }
 }
+const editForm = document.getElementById("edit-trip-form");
+const editMessage = document.getElementById("edit-message");
+const saveButton = editForm.querySelector('button[type="submit"]');
+
+editForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!selectedTrip || savingTrip) return;
+
+  const tripId = selectedTrip.id;
+  const changes = {
+    name: document.getElementById("edit-name").value.trim(),
+    destination: document.getElementById("edit-destination").value.trim(),
+    start_date: document.getElementById("edit-start").value,
+    end_date: document.getElementById("edit-end").value,
+  };
+
+  if (!changes.name || !changes.destination) {
+    editMessage.textContent = "Enter a trip name and destination.";
+    return;
+  }
+
+  if (changes.end_date < changes.start_date) {
+    editMessage.textContent = "End date must be on or after start date.";
+    return;
+  }
+
+  savingTrip = true;
+  saveButton.disabled = true;
+  editMessage.textContent = "Saving changes...";
+
+  // Prevent an earlier details request from updating this view.
+  detailsRequest++;
+
+  try {
+    const response = await fetch(`${API_URL}/api/trips/${tripId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(changes),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status}`);
+    }
+
+    const updatedTrip = await response.json();
+
+    await loadTrips();
+    savingTrip = false;
+    await showTripDetails(updatedTrip);
+    editMessage.textContent = "Changes saved!";
+  } catch (error) {
+    editMessage.textContent =
+      "Could not confirm the update. Refresh trips and check before retrying.";
+    console.error(error);
+  } finally {
+    savingTrip = false;
+    saveButton.disabled = false;
+  }
+});
