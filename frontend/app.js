@@ -117,6 +117,7 @@ async function showTripDetails(trip) {
       if (savingTrip) return;
 
   selectedTrip = trip;
+  loadTravelerOptions();
   document.getElementById("edit-name").value = trip.name;
   document.getElementById("edit-destination").value = trip.destination;
   document.getElementById("edit-start").value = trip.start_date;
@@ -231,5 +232,132 @@ editForm.addEventListener("submit", async (event) => {
   } finally {
     savingTrip = false;
     saveButton.disabled = false;
+  }
+});
+let travelerOptionsRequest = 0;
+
+async function loadTravelerOptions() {
+  const requestId = ++travelerOptionsRequest;
+  const select = document.getElementById("traveler-select");
+  const button = document.querySelector(
+    '#add-traveler-form button[type="submit"]'
+  );
+  const message = document.getElementById("traveler-message");
+
+  select.disabled = true;
+  button.disabled = true;
+  select.replaceChildren(new Option("Select a traveler", ""));
+  message.textContent = "Loading travelers...";
+
+  try {
+    const response = await fetch(`${API_URL}/api/travelers/`);
+
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status}`);
+    }
+
+    const travelers = await response.json();
+
+    if (requestId !== travelerOptionsRequest) return;
+
+    for (const traveler of travelers) {
+      select.add(
+        new Option(
+          `${traveler.name} (${traveler.email})`,
+          String(traveler.id)
+        )
+      );
+    }
+
+    select.disabled = travelers.length === 0;
+    message.textContent = travelers.length
+      ? ""
+      : "No travelers exist yet.";
+  } catch (error) {
+    if (requestId !== travelerOptionsRequest) return;
+    message.textContent = "Could not load travelers. Open the trip again to retry.";
+    console.error(error);
+  }
+}
+const travelerForm = document.getElementById("add-traveler-form");
+const travelerSelect = document.getElementById("traveler-select");
+const addTravelerButton = travelerForm.querySelector('button[type="submit"]');
+const travelerMessage = document.getElementById("traveler-message");
+
+let addingTraveler = false;
+
+travelerSelect.addEventListener("change", () => {
+  addTravelerButton.disabled = addingTraveler || !travelerSelect.value;
+});
+
+travelerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!selectedTrip || !travelerSelect.value || addingTraveler) return;
+
+  const tripId = selectedTrip.id;
+  const viewId = detailsRequest;
+  const travelerId = Number(travelerSelect.value);
+  const isCurrentView = () =>
+    selectedTrip?.id === tripId && detailsRequest === viewId;
+
+  addingTraveler = true;
+  addTravelerButton.disabled = true;
+  travelerMessage.textContent = "Adding traveler...";
+
+  try {
+    const response = await fetch(
+      `${API_URL}/api/trips/${tripId}/travelers`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ traveler_id: travelerId }),
+      }
+    );
+
+    if (response.status === 409) {
+      if (isCurrentView()) {
+        travelerMessage.textContent = "This traveler is already on the trip.";
+      }
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status}`);
+    }
+
+    // Reload the traveler list without resetting the edit form.
+    const membersResponse = await fetch(
+      `${API_URL}/api/trips/${tripId}/travelers`
+    );
+
+    if (!membersResponse.ok) {
+      throw new Error("Could not refresh travelers.");
+    }
+
+    const members = await membersResponse.json();
+
+    if (!isCurrentView()) return;
+
+    const list = document.getElementById("trip-travelers");
+    list.replaceChildren();
+
+    for (const member of members) {
+      const item = document.createElement("li");
+      item.textContent = `${member.name} (${member.email})`;
+      list.append(item);
+    }
+
+    travelerMessage.textContent = "Traveler added!";
+  } catch (error) {
+    if (isCurrentView()) {
+      travelerMessage.textContent =
+        "Could not confirm the result. Reopen trip details before retrying.";
+    }
+    console.error(error);
+  } finally {
+    addingTraveler = false;
+    addTravelerButton.disabled =
+      travelerSelect.disabled || !travelerSelect.value;
   }
 });

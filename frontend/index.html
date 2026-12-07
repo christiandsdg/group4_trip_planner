@@ -55,6 +55,16 @@
 
   <h4>Travelers</h4>
   <ul id="trip-travelers"></ul>
+  <form id="add-traveler-form">
+  <label for="traveler-select">Choose an existing traveler</label>
+  <select id="traveler-select" required disabled>
+    <option value="">Select a traveler</option>
+  </select>
+
+  <button type="submit" disabled>Add to trip</button>
+</form>
+
+<p id="traveler-message" role="status"></p>
   <h4>Edit this trip</h4>
 
 <form id="edit-trip-form">
