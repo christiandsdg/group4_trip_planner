@@ -497,6 +497,9 @@ loadDashboardBookings(trip.id, bookingsSection);
 const budgetSection = document.createElement("div");
 content.append(budgetSection);
 loadDashboardBudget(trip.id, budgetSection);
+const expensesSection = document.createElement("div");
+content.append(expensesSection);
+loadDashboardExpenses(trip.id, expensesSection);
     message.textContent = "";
   } catch (error) {
     if (!isCurrent()) return;
@@ -624,6 +627,76 @@ async function loadDashboardBudget(tripId, container) {
   } catch (error) {
     container.textContent =
       "Could not load the budget. Select the trip again to retry.";
+    console.error(error);
+  }
+}
+async function loadDashboardExpenses(tripId, container) {
+  container.textContent = "Loading expense balances...";
+
+  try {
+    const response = await fetch(
+      `${API_URL}/api/expenses/balances?trip_id=${tripId}`
+    );
+
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status}`);
+    }
+
+    const summary = await response.json();
+    const money = (amount) => `€${Number(amount).toFixed(2)}`;
+
+    const heading = document.createElement("h4");
+    heading.textContent = "Expenses and settle-up";
+
+    const total = document.createElement("p");
+    total.textContent =
+      `Total expenses: ${money(summary.total_spent)} (excludes bookings)`;
+
+    const balancesList = document.createElement("ul");
+    const names = new Map();
+
+    for (const balance of summary.balances) {
+      names.set(balance.traveler_id, balance.name);
+
+      const item = document.createElement("li");
+      item.textContent =
+        `${balance.name}: paid ${money(balance.paid)} · ` +
+        `Equal share ${money(balance.share)}`;
+      balancesList.append(item);
+    }
+
+    const paymentsHeading = document.createElement("h4");
+    paymentsHeading.textContent = "Suggested payments";
+
+    const paymentsList = document.createElement("ul");
+
+    for (const payment of summary.payments) {
+      const from = names.get(payment.from_traveler_id)
+        ?? `Traveler #${payment.from_traveler_id}`;
+      const to = names.get(payment.to_traveler_id)
+        ?? `Traveler #${payment.to_traveler_id}`;
+
+      const item = document.createElement("li");
+      item.textContent = `${from} pays ${to} ${money(payment.amount)}`;
+      paymentsList.append(item);
+    }
+
+    if (summary.payments.length === 0) {
+      const item = document.createElement("li");
+      item.textContent = "No payments needed.";
+      paymentsList.append(item);
+    }
+
+    container.replaceChildren(
+      heading,
+      total,
+      balancesList,
+      paymentsHeading,
+      paymentsList
+    );
+  } catch (error) {
+    container.textContent =
+      "Could not load expense balances. Select the trip again to retry.";
     console.error(error);
   }
 }
