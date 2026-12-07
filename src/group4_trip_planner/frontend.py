@@ -1,6 +1,7 @@
 import json
 import os
 from datetime import date
+from decimal import Decimal
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -22,8 +23,89 @@ with st.sidebar:
 
 if page == "Dashboard":
     st.title("Your travel dashboard")
-    st.write("Keep your group trips, travelers and spending in one place.")
-    st.info("The combined dashboard is coming next.")
+
+    dashboard_api = os.environ.get(
+        "API_BASE_URL", "http://127.0.0.1:8000"
+    ).rstrip("/")
+
+    st.button("Refresh dashboard")
+
+    try:
+        with urlopen(f"{dashboard_api}/api/trips/", timeout=10) as response:
+            dashboard_trips = json.load(response)
+    except HTTPError as exc:
+        st.error(f"Could not load trips: {exc.code}.")
+    except (URLError, TimeoutError):
+        st.error("Could not connect to the trip service.")
+    except (ValueError, UnicodeDecodeError):
+        st.error("The trip service returned an unexpected response.")
+    else:
+        if not dashboard_trips:
+            st.info("Create a trip from the Trips page to get started.")
+        else:
+            dashboard_trip = st.selectbox(
+                "Choose a trip",
+                options=dashboard_trips,
+                format_func=lambda trip: f"{trip['name']} (#{trip['id']})",
+                key="dashboard_trip",
+            )
+            dashboard_trip_id = dashboard_trip["id"]
+
+            st.write(
+                f"{dashboard_trip['destination']} · "
+                f"{dashboard_trip['start_date']} to "
+                f"{dashboard_trip['end_date']}"
+            )
+
+            try:
+                with urlopen(
+                    f"{dashboard_api}/api/trips/{dashboard_trip_id}/travelers",
+                    timeout=10,
+                ) as response:
+                    dashboard_members = json.load(response)
+            except HTTPError as exc:
+                st.error(f"Could not load travelers: {exc.code}.")
+            except (URLError, TimeoutError):
+                st.error("Could not connect to the trip service.")
+            except (ValueError, UnicodeDecodeError):
+                st.error("The trip service returned an unexpected response.")
+            else:
+                st.metric("Travelers", len(dashboard_members))
+                if dashboard_members:
+                    st.dataframe(dashboard_members, hide_index=True)
+                else:
+                    st.info("No travelers have joined this trip yet.")
+            st.subheader("Bookings")
+
+            try:
+                with urlopen(
+                    f"{dashboard_api}/api/bookings/",
+                    timeout=10,
+                ) as response:
+                    all_bookings = json.load(response)
+            except HTTPError as exc:
+                st.error(f"Could not load bookings: {exc.code}.")
+            except (URLError, TimeoutError):
+                st.error("Could not connect to the booking service.")
+            except (ValueError, UnicodeDecodeError):
+                st.error("The booking service returned an unexpected response.")
+            else:
+                trip_bookings = [
+                    booking
+                    for booking in all_bookings
+                    if booking["trip_id"] == dashboard_trip_id
+                ]
+                booking_total = sum(
+                    (Decimal(str(booking["cost"])) for booking in trip_bookings),
+                    Decimal("0.00"),
+                )
+                st.metric("Total booked", f"€{booking_total:,.2f}")
+
+                if trip_bookings:
+                    st.dataframe(trip_bookings, hide_index=True)
+                else:
+                    st.info("No bookings for this trip yet.")
+
 
 elif page == "Trips":
     st.title("Your trips")
