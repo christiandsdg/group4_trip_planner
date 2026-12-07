@@ -2,13 +2,14 @@ from collections.abc import Iterator
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from group4_trip_planner import db
 from group4_trip_planner.bookings.models import Booking
+from group4_trip_planner.trips.models import Trip
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 
@@ -52,6 +53,8 @@ def to_out(booking: Booking) -> BookingOut:
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
 def create_booking(new_booking: NewBooking, session: SessionDep) -> BookingOut:
+    if session.get(Trip, new_booking.trip_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found")
     booking = Booking(
         trip_id=new_booking.trip_id,
         type=new_booking.type,
