@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from group4_trip_planner import db
+from group4_trip_planner import ai, db
 from group4_trip_planner.expenses.models import Expense
 from group4_trip_planner.travelers.models import Traveler
 from group4_trip_planner.trips.models import Trip, TripTraveler
@@ -199,6 +199,46 @@ def get_balances(trip_id: int, session: SessionDep) -> SettleUp:
             Payment(from_traveler_id=d, to_traveler_id=c, amount=to_money(cents))
             for d, c, cents in settle(net)
         ],
+    )
+
+
+# ---------- AI summary of the settle-up ----------
+
+
+class AiSummary(BaseModel):
+    """A plain-language summary of a trip's expenses, written by the AI."""
+
+    trip_id: int
+    summary: str
+
+
+def describe_settle_up(trip: Trip, result: SettleUp) -> str:
+    """The settle-up result as short text for the AI: our numbers, not its own."""
+    names = {b.traveler_id: b.name for b in result.balances}
+    lines = [
+        f"Trip: {trip.name} to {trip.destination}",
+        f"Total spent: {result.total_spent} EUR",
+        "Per traveler (paid, equal share, net; positive net means they are owed):",
+    ]
+    lines += [f"- {b.name}: {b.paid}, {b.share}, {b.net}" for b in result.balances]
+    lines.append("Payments that settle the trip:")
+    if result.payments:
+        lines += [
+            f"- {names[p.from_traveler_id]} pays {names[p.to_traveler_id]} {p.amount}"
+            for p in result.payments
+        ]
+    else:
+        lines.append("- none, everyone is even")
+    return "\n".join(lines)
+
+
+# Declared before "/{expense_id}", otherwise "summary" is read as an id.
+@router.get("/summary")
+def get_ai_summary(trip_id: int, session: SessionDep) -> AiSummary:
+    result = get_balances(trip_id, session)  # also returns 404 for an unknown trip
+    trip = session.get(Trip, trip_id)
+    return AiSummary(
+        trip_id=trip_id, summary=ai.summarize(describe_settle_up(trip, result))
     )
 
 
