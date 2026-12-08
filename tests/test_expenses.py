@@ -208,3 +208,44 @@ def test_balances_and_payments(three_travelers):
         {"from_traveler_id": 3, "to_traveler_id": 1, "amount": "40.00"},
         {"from_traveler_id": 2, "to_traveler_id": 1, "amount": "10.00"},
     ]
+
+
+# ---------- AI summary (the AI is replaced by a fake: tests never call OpenAI) ----------
+
+
+def test_ai_summary(three_travelers, monkeypatch):
+    sent = {}
+
+    def fake_summarize(data):
+        sent["data"] = data
+        return "Ana paid the most; Carla owes her 40.00 EUR."
+
+    monkeypatch.setattr(expenses.ai, "summarize", fake_summarize)
+    three_travelers.post("/api/expenses/", json={**DINNER, "amount": "90.00"})
+
+    response = three_travelers.get("/api/expenses/summary", params={"trip_id": 1})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "trip_id": 1,
+        "summary": "Ana paid the most; Carla owes her 40.00 EUR.",
+    }
+    # the AI gets our computed numbers, not raw data to calculate with
+    assert "Total spent: 90.00 EUR" in sent["data"]
+    assert "Carla pays Ana 30.00" in sent["data"]
+
+
+def test_ai_summary_for_unknown_trip_is_404(three_travelers, monkeypatch):
+    monkeypatch.setattr(expenses.ai, "summarize", lambda data: "unused")
+
+    response = three_travelers.get("/api/expenses/summary", params={"trip_id": 99})
+
+    assert response.status_code == 404
+
+
+def test_ai_summary_without_api_key_is_503(three_travelers, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    response = three_travelers.get("/api/expenses/summary", params={"trip_id": 1})
+
+    assert response.status_code == 503
