@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trip Planner</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Trip Planner</h1>
+    <p>Plan your next trip together.</p>
+  </header>
+<nav aria-label="Main navigation">
+  <button id="show-trips" type="button" aria-pressed="true">
+    Trips
+  </button>
+  <button id="show-dashboard" type="button" aria-pressed="false">
+    Dashboard
+  </button>
+</nav>
+  <main id="trips-page">
+    <section aria-labelledby="create-heading">
+      <h2 id="create-heading">Create a trip</h2>
+
+      <form id="create-trip-form">
+        <label for="trip-name">Trip name</label>
+        <input id="trip-name" name="name" type="text" required>
+
+        <label for="destination">Destination</label>
+        <input id="destination" name="destination" type="text" required>
+
+        <label for="start-date">Start date</label>
+        <input id="start-date" name="start_date" type="date" required>
+
+        <label for="end-date">End date</label>
+        <input id="end-date" name="end_date" type="date" required>
+
+        <button type="submit" disabled>Create trip</button>
+      </form>
+
+      <p id="form-message" role="status">
+        Trip creation will be enabled once the API is connected.
+      </p>
+    </section>
+
+    <section aria-labelledby="trips-heading">
+      <h2 id="trips-heading">Your trips</h2>
+      <button id="refresh-trips" type="button" disabled>
+        Refresh trips
+      </button>
+
+      <p id="trips-message" role="status">
+        The trip list is not connected yet.
+      </p>
+
+      <div id="trips-list"></div>
+      <div id="trip-details" hidden>
+  <h3 id="trip-details-title">Trip details</h3>
+  <p id="trip-summary" role="status"></p>
+
+  <h4>Travelers</h4>
+  <ul id="trip-travelers"></ul>
+  <form id="add-traveler-form">
+  <label for="traveler-select">Choose an existing traveler</label>
+  <select id="traveler-select" required disabled>
+    <option value="">Select a traveler</option>
+  </select>
+
+  <button type="submit" disabled>Add to trip</button>
+</form>
+
+<p id="traveler-message" role="status"></p>
+  <h4>Edit this trip</h4>
+
+<form id="edit-trip-form">
+  <label for="edit-name">Trip name</label>
+  <input id="edit-name" type="text" required>
+
+  <label for="edit-destination">Destination</label>
+  <input id="edit-destination" type="text" required>
+
+  <label for="edit-start">Start date</label>
+  <input id="edit-start" type="date" required>
+
+  <label for="edit-end">End date</label>
+  <input id="edit-end" type="date" required>
+
+  <button type="submit" disabled>Save changes</button>
+</form>
+
+<p id="edit-message" role="status"></p>
+</div>
+    </section>
+  </main>
+  <main id="dashboard-page" hidden>
+  <section aria-labelledby="dashboard-heading">
+    <h2 id="dashboard-heading">Your travel dashboard</h2>
+    <p>Choose a trip to see its overview.</p>
+
+    <label for="dashboard-trip">Choose a trip</label>
+    <select id="dashboard-trip" disabled>
+      <option value="">Select a trip</option>
+    </select>
+
+    <p id="dashboard-message" role="status"></p>
+    <div id="dashboard-content"></div>
+  </section>
+</main>
+</body>
+</html>

@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from group4_trip_planner.bookings.router import router as bookings_router
 from group4_trip_planner.budgets.router import router as budgets_router
@@ -19,9 +20,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Trip Planner", lifespan=lifespan)
+
 app.include_router(budgets_router)
 app.include_router(expenses_router)
 app.include_router(currency_router)
 app.include_router(bookings_router)
 app.include_router(trips_router)
 app.include_router(travelers_router)
+
+app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")

@@ -12,6 +12,7 @@ RUN uv sync --locked --no-dev --no-install-project
 
 # Then our code
 COPY src ./src
+COPY frontend ./frontend
 RUN uv sync --locked --no-dev
 
 EXPOSE 8000
