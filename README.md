@@ -106,13 +106,7 @@ The API runs at http://localhost:8000/docs. Stop it with Ctrl+C and `docker comp
 
 ## Running the frontend
 
-With the API running (see above), in a second terminal:
-
-```bash
-uv run python -m http.server 5500 --directory frontend
-```
-
-Open http://localhost:5500. More details in [frontend/README.md](frontend/README.md).
+The API also serves the frontend, so no second server is needed. Start the API (see above) and open http://localhost:8000. More details in [frontend/README.md](frontend/README.md).
 
 ## AI summary (optional)
 
@@ -120,7 +114,7 @@ The AI summary needs an OpenAI key. In your `.env`, fill in:
 
 ```
 OPENAI_API_KEY=your-key
-OPENAI_MODEL=gpt-4.1-mini
+OPENAI_MODEL=gpt-5-nano
 ```
 
 Without them, everything else works and `GET /api/expenses/summary` answers 503 ("AI summary is not configured"). Never commit `.env`.
