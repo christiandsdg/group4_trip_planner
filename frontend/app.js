@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "";
 
 const tripsList = document.getElementById("trips-list");
 const tripsMessage = document.getElementById("trips-message");

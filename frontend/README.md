@@ -5,15 +5,13 @@ No Node.js installation or frontend build step is required.
 
 ## Requirements
 
-- Python and uv installed.
-- Docker Desktop running.
-- Project dependencies installed with `uv sync`.
+- Docker Desktop installed and running.
 
-Run all commands below from the repository root, not the frontend folder.
+Run commands from the repository root, not the frontend folder.
 
 ## 1. Configure the environment
 
-If you don't already have a `.env` file, copy the example:
+If you don't already have a `.env` file:
 
 ```bash
 cp -n .env.example .env
@@ -22,30 +20,18 @@ cp -n .env.example .env
 Check its database settings against the project setup instructions.
 Do not commit `.env`.
 
-## 2. Start the database and API
-
-In one terminal:
+## 2. Start the application
 
 ```bash
-docker compose up -d db
-uv run --env-file .env fastapi dev src/group4_trip_planner/main.py
+docker compose up --build
 ```
 
 Keep this terminal running.
 
-API documentation: http://127.0.0.1:8000/docs
+Open http://localhost:8000 in your browser.
+API documentation: http://localhost:8000/docs
 
-## 3. Start the frontend
-
-In a second terminal:
-
-```bash
-uv run python -m http.server 5500 --directory frontend
-```
-
-Keep this terminal running.
-
-Open http://localhost:5500 in your browser.
+Docker starts the database and FastAPI, which also serves the frontend.
 
 ## Features
 
@@ -77,19 +63,13 @@ team's corresponding module interfaces.
 - `styles.css`: styling and responsive layout.
 - `app.js`: navigation, API requests and display logic.
 
-## Local connection settings
+## Connection settings
 
-`app.js` uses `http://127.0.0.1:8000` as the API address.
+FastAPI serves the frontend and API from the same address.
+`app.js` uses `const API_URL = "";` so requests use relative `/api/` URLs.
 
-The API's CORS configuration allows:
-- `http://localhost:5500`
-- `http://127.0.0.1:5500`
-
-Serve the frontend through the command above rather than opening
-`index.html` directly.
-
-These addresses are for local development. Deployment requires
-coordinating the API address and allowed origins with the team.
+No separate frontend server or CORS configuration is needed.
+Open the application through http://localhost:8000, not index.html directly.
 
 ## Troubleshooting
 
@@ -97,15 +77,15 @@ If data does not load:
 - Confirm Docker Desktop and the database are running.
 - Confirm the API terminal shows "Application startup complete".
 - Check that http://127.0.0.1:8000/docs opens.
-- Confirm the frontend is running on port 5500.
+- Confirm you opened http://localhost:8000.
 - Check the browser console for request errors.
 
 ## Stopping the application
 
-Press Ctrl+C in each server terminal to stop the frontend and API.
+Press Ctrl+C in the terminal running Docker Compose.
 
-To stop the database without removing its data:
+To stop any remaining containers without deleting database data:
 
 ```bash
-docker compose stop db
+docker compose stop
 ```
