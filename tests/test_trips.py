@@ -1,16 +1,14 @@
 from datetime import date, timedelta
+from decimal import Decimal
 from unittest.mock import Mock
-from fastapi import HTTPException
 
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
-
-from decimal import Decimal
 
 from group4_trip_planner.bookings.models import Booking
 from group4_trip_planner.budgets.models import Budget
 from group4_trip_planner.expenses.models import Expense
-
 from group4_trip_planner.travelers.models import Traveler
 from group4_trip_planner.trips.models import Trip, TripTraveler
 from group4_trip_planner.trips.router import (
