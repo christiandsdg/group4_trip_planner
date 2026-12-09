@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Budgets · Trip Planner</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./budgets.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Trip Planner</h1>
+    <p>Set a budget for each trip and see how much is left.</p>
+  </header>
+
+  <nav aria-label="Main navigation">
+    <a href="./index.html">Trips &amp; Dashboard</a>
+    <a href="./travelers.html">Travelers</a>
+    <a href="./bookings.html">Bookings</a>
+    <a href="./budgets.html" aria-current="page">Budgets</a>
+    <a href="./expenses.html">Expenses</a>
+    <a href="./currency.html">Currency</a>
+  </nav>
+
+  <main>
+    <section aria-labelledby="form-heading">
+      <h2 id="form-heading">Create a budget</h2>
+
+      <form id="budget-form">
+        <label for="budget-trip">Trip</label>
+        <select id="budget-trip" required>
+          <option value="">Select a trip</option>
+        </select>
+
+        <label for="budget-limit">Budget limit (EUR)</label>
+        <input id="budget-limit" type="number" min="0.01" step="0.01" required>
+
+        <button type="submit" id="save-button">Create budget</button>
+        <button type="button" id="cancel-button" hidden>Cancel editing</button>
+      </form>
+
+      <p id="form-message" role="status"></p>
+    </section>
+
+    <section aria-labelledby="list-heading">
+      <h2 id="list-heading">Budgets</h2>
+      <p id="list-message" role="status"></p>
+      <div id="budgets-list"></div>
+    </section>
+  </main>
+</body>
+</html>
