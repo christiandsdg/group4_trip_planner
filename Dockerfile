@@ -1,20 +1,30 @@
-FROM python:3.14-slim
-
-# uv, the same tool we use on our laptops
-RUN pip install uv
+# The image of the API: Python 3.14 and uv, the locked dependencies, our code and the frontend.
+FROM ghcr.io/astral-sh/uv:0.12.9-python3.14-trixie-slim
 
 WORKDIR /app
 
-# First only the dependency files, so Docker can reuse this step
-# when only our code changes
-COPY pyproject.toml uv.lock README.md ./
+# Copy the packages instead of linking them, compile the code once,
+# and print the logs as soon as they are written.
+ENV UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# The dependencies first: this layer is rebuilt only when pyproject.toml or uv.lock change.
+COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 
-# Then our code
-COPY src ./src
-COPY frontend ./frontend
+# Then our code and the frontend, which change more often.
+COPY README.md ./
+COPY src/ src/
+COPY frontend/ frontend/
 RUN uv sync --locked --no-dev
 
-EXPOSE 8000
+# Run the programs of the virtual environment (fastapi) without "uv run".
+ENV PATH="/app/.venv/bin:$PATH"
 
-CMD ["uv", "run", "--no-sync", "fastapi", "run", "src/group4_trip_planner/main.py", "--host", "0.0.0.0", "--port", "8000"]
+# Run as a user without privileges, not as root.
+RUN useradd --system --no-create-home tripplanner
+USER tripplanner
+
+EXPOSE 8000
+CMD ["fastapi", "run", "src/group4_trip_planner/main.py", "--port", "8000"]
