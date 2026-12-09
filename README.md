@@ -114,7 +114,22 @@ The AI summary needs an OpenAI key. In your `.env`, fill in:
 
 ```
 OPENAI_API_KEY=your-key
-OPENAI_MODEL=gpt-5-nano
+OPENAI_MODEL=gpt-5-nanogit
 ```
 
 Without them, everything else works and `GET /api/expenses/summary` answers 503 ("AI summary is not configured"). Never commit `.env`.
+
+## Configuration
+
+The app reads its settings from environment variables. Locally they come from `.env` (copy `.env.example`); in Azure they are set on the Container App, with the passwords and keys stored as **secrets**. Never commit real values.
+
+| Variable | Used by | Required | Example (local) | What it is |
+|---|---|---|---|---|
+| `DATABASE_URL` | API (`db.py`) | yes | `postgresql+psycopg://trip:trip@localhost:5432/trip_planner` | Where the API's database is. In Azure: the Azure PostgreSQL server, ending in `?sslmode=require`. |
+| `POSTGRES_USER` | `compose.yaml` (db) | for Docker Compose | `trip` | User of the local PostgreSQL container. |
+| `POSTGRES_PASSWORD` | `compose.yaml` (db) | for Docker Compose | `trip` | Password of the local PostgreSQL container. |
+| `POSTGRES_DB` | `compose.yaml` (db) | for Docker Compose | `trip_planner` | Name of the local database. |
+| `OPENAI_API_KEY` | API (`ai.py`) | no | *(empty)* | Key for the AI summary. Without it, `GET /api/expenses/summary` answers 503. |
+| `OPENAI_MODEL` | API (`ai.py`) | no | `gpt-5-nano` | Model used for the AI summary. |
+
+With `docker compose up`, Compose builds `DATABASE_URL` itself from the three `POSTGRES_*` values, so the API container always talks to the `db` container.
