@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expenses | Trip Planner</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./expenses.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Trip Planner</h1>
+    <p>Who paid what, and who owes whom.</p>
+  </header>
+  <nav aria-label="Main navigation">
+    <a href="./index.html">Trips &amp; dashboard</a>
+    <a href="./expenses.html" aria-current="page">Expenses</a>
+  </nav>
+  <main>
+    <section aria-labelledby="expenses-heading">
+      <h2 id="expenses-heading">Expenses</h2>
+      <label for="trip-select">Trip</label>
+      <select id="trip-select"></select>
+      <p id="trip-message" role="status"></p>
+      <p id="expenses-message" role="status"></p>
+      <div id="expenses-list"></div>
+    </section>
+
+    <section aria-labelledby="form-heading">
+      <h2 id="form-heading">Add an expense</h2>
+      <form id="expense-form">
+        <label for="paid-by">Paid by</label>
+        <select id="paid-by" name="paid_by_traveler_id" required></select>
+
+        <label for="description">Description</label>
+        <input id="description" name="description" type="text" maxlength="200" required>
+
+        <label for="amount">Amount (EUR)</label>
+        <input id="amount" name="amount" type="number" min="0.01" step="0.01" required>
+
+        <label for="expense-date">Date</label>
+        <input id="expense-date" name="expense_date" type="date" required>
+
+        <button id="save-button" type="submit">Add expense</button>
+        <button id="cancel-edit" type="button" hidden>Cancel editing</button>
+      </form>
+      <p id="form-message" role="status"></p>
+    </section>
+
+    <section aria-labelledby="settle-heading">
+      <h2 id="settle-heading">Settle up</h2>
+      <p id="total-spent"></p>
+      <ul id="balances-list"></ul>
+      <h3>Payments that settle the trip</h3>
+      <ul id="payments-list"></ul>
+    </section>
+
+    <section aria-labelledby="ai-heading">
+      <h2 id="ai-heading">AI summary</h2>
+      <button id="ai-button" type="button">Summarize with AI</button>
+      <p id="ai-summary" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
