@@ -4,7 +4,9 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
+from openai import OpenAIError
 
+from group4_trip_planner import ai
 from group4_trip_planner.expenses import router as expenses
 from group4_trip_planner.expenses.router import settle, split_equally
 from group4_trip_planner.main import app
@@ -249,3 +251,24 @@ def test_ai_summary_without_api_key_is_503(three_travelers, monkeypatch):
     response = three_travelers.get("/api/expenses/summary", params={"trip_id": 1})
 
     assert response.status_code == 503
+
+
+def test_ai_summary_when_openai_fails_is_502(three_travelers, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("OPENAI_MODEL", "test-model")
+
+    class FailingOpenAI:
+        """Stands in for the OpenAI client: every request fails."""
+
+        def __init__(self, api_key):
+            self.responses = self
+
+        def create(self, **kwargs):
+            raise OpenAIError("OpenAI is down")
+
+    monkeypatch.setattr(ai, "OpenAI", FailingOpenAI)
+
+    response = three_travelers.get("/api/expenses/summary", params={"trip_id": 1})
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "The AI service failed, try again later"
