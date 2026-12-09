@@ -18,6 +18,10 @@ let editingId = null;
 // True while a save or a delete is running: the buttons wait until it is done.
 let busy = false;
 
+// Each call to loadBookings() takes a new number. An answer that arrives after a
+// newer load has started belongs to an old trip, so it is ignored.
+let currentLoad = 0;
+
 // Turn the API's error answer into a sentence for the user.
 async function errorText(response) {
   try {
@@ -69,6 +73,7 @@ async function loadTrips() {
 
 // The bookings and the summary of the trip chosen at the top.
 async function loadBookings() {
+  const load = ++currentLoad;
   bookingsList.replaceChildren();
   summaryBox.replaceChildren();
 
@@ -81,10 +86,16 @@ async function loadBookings() {
   listMessage.textContent = "Loading bookings...";
   try {
     const response = await fetch(`${API_URL}/api/bookings/?trip_id=${tripId}`);
+    if (load !== currentLoad) {
+      return;
+    }
     if (!response.ok) {
       throw new Error(await errorText(response));
     }
     const bookings = await response.json();
+    if (load !== currentLoad) {
+      return;
+    }
 
     listMessage.textContent = bookings.length
       ? ""
@@ -92,33 +103,50 @@ async function loadBookings() {
     for (const booking of bookings) {
       bookingsList.append(bookingCard(booking));
     }
-
-    await loadSummary(tripId);
   } catch (error) {
-    listMessage.textContent =
-      "Could not load bookings. Check that the API is running.";
+    if (load === currentLoad) {
+      listMessage.textContent =
+        "Could not load bookings. Check that the API is running.";
+    }
     console.error(error);
+    return;
   }
+
+  await loadSummary(tripId, load);
 }
 
 // The calculated result: the total booked cost of the trip, and per type.
-async function loadSummary(tripId) {
-  const response = await fetch(`${API_URL}/api/bookings/summary?trip_id=${tripId}`);
-  if (!response.ok) {
-    summaryBox.textContent = "Could not load the summary.";
-    return;
-  }
-  const summary = await response.json();
+async function loadSummary(tripId, load) {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/bookings/summary?trip_id=${tripId}`,
+    );
+    if (load !== currentLoad) {
+      return;
+    }
+    if (!response.ok) {
+      throw new Error(await errorText(response));
+    }
+    const summary = await response.json();
+    if (load !== currentLoad) {
+      return;
+    }
 
-  const total = document.createElement("p");
-  total.textContent =
-    `Total: ${euros(summary.total_cost)} in ${summary.count} booking(s)`;
-  summaryBox.append(total);
+    const total = document.createElement("p");
+    total.textContent =
+      `Total: ${euros(summary.total_cost)} in ${summary.count} booking(s)`;
+    summaryBox.append(total);
 
-  for (const [type, amount] of Object.entries(summary.by_type)) {
-    const line = document.createElement("p");
-    line.textContent = `${type}: ${euros(amount)}`;
-    summaryBox.append(line);
+    for (const [type, amount] of Object.entries(summary.by_type)) {
+      const line = document.createElement("p");
+      line.textContent = `${type}: ${euros(amount)}`;
+      summaryBox.append(line);
+    }
+  } catch (error) {
+    if (load === currentLoad) {
+      summaryBox.textContent = "Could not load the summary.";
+    }
+    console.error(error);
   }
 }
 
