@@ -1,0 +1,22 @@
+# Builds the Docker image on every pull request, so a broken Dockerfile
+# is caught before merging, not when deploying to Azure.
+name: Docker build
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Build the image (without pushing it)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
