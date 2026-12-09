@@ -6,22 +6,22 @@ Trip Planner is a small web application for planning a group trip and managing i
 
 Every module links its data to a traveler, so travelers are the app's user management: they define who uses the application and which data belongs to whom.
 
-**Tech stack:** one FastAPI application with a router per module, one shared database, a Streamlit frontend that calls the API, Docker Compose, GitHub Actions for continuous integration, and a deployment on Azure.
+**Tech stack:** one FastAPI application with a router per module, one shared database, an HTML, CSS and JavaScript frontend that calls the API, Docker Compose, GitHub Actions for continuous integration, and a deployment on Azure.
 
 ## Team
 
-| Member    | Module                | Shared job                 |
-|-----------|-----------------------|----------------------------|
-| Vince     | Travelers             | Database                   |
-| Jesus     | Trips                 | Frontend shell & dashboard |
-| Maria     | Bookings              | Documentation & board      |
-| Christian | Expenses & settle-up  | Cloud deployment           |
-| Nargiz    | Currency              | Continuous integration     |
-| Ben       | Budget                | Containers & configuration |
+| Member    | GitHub            | Module                | Shared job                 |
+|-----------|-------------------|-----------------------|----------------------------|
+| Vince     | jvfuentes06       | Travelers             | Database                   |
+| Jesus     | jesuslx2          | Trips                 | Frontend shell & dashboard |
+| Maria     | mariacarregal     | Bookings              | Documentation & board      |
+| Christian | christiandsdg     | Expenses & settle-up  | Cloud deployment           |
+| Nargiz    | nargizkudaibergenova   | Currency              | Continuous integration     |
+| Ben       | benschwirz        | Budget                | Containers & configuration |
 
 ## Modules
 
-Each module has its own package, API router (under `/api/<module>`) and Streamlit page, with one main entity stored in the database and one calculated result.
+Each module has its own package, API router (under /api/<module>) and part of the web frontend, with one main entity stored in the database and one calculated result.
 
 | # | Module | Owner | Route | Main entity                                                                                   | Calculated result |
 |---|--------|-------|-------|-----------------------------------------------------------------------------------------------|-------------------|
@@ -34,7 +34,7 @@ Each module has its own package, API router (under `/api/<module>`) and Streamli
 
 ### Cross-module feature
 
-A **trip dashboard** that combines the modules on one page: the trip's travelers, its bookings total, the budget left and who owes whom. It is built on the other modules' endpoints.
+A **trip dashboard** that combines the modules on one page: the trip's travelers, its bookings total, the budget left and who owes whom. It is built on the other modules' endpoints. An optional AI summary (`GET /api/expenses/summary?trip_id=`) describes the trip's spending and settle-up in plain language; our code calculates every number, the AI only writes the text.
 
 ## Shared jobs
 
@@ -49,7 +49,7 @@ A **trip dashboard** that combines the modules on one page: the trip's travelers
 
 ## Conventions
 
-**Stack:** the tech stack in the Concept section above, built with these tools: Python 3.14 with uv, FastAPI with Pydantic for the request and response models, SQLAlchemy for the database (PostgreSQL, run locally with Docker Compose and on Azure later), Streamlit for the frontend, Ruff for linting and formatting, pytest for tests.
+**Stack:** the tech stack in the Concept section above, built with these tools: Python 3.14 with uv, FastAPI with Pydantic for the request and response models, SQLAlchemy for the database (PostgreSQL, run locally with Docker Compose and on Azure later), plain HTML, CSS and JavaScript for the frontend (no build step), the OpenAI API for the optional AI summary, Ruff for linting and formatting, pytest for tests.
 
 **Package names:** all code lives in `src/group4_trip_planner/`. Each module has its own package with the same files:
 
@@ -103,3 +103,18 @@ docker compose up --build
 ```
 
 The API runs at http://localhost:8000/docs. Stop it with Ctrl+C and `docker compose down`.
+
+## Running the frontend
+
+The API also serves the frontend, so no second server is needed. Start the API (see above) and open http://localhost:8000. More details in [frontend/README.md](frontend/README.md).
+
+## AI summary (optional)
+
+The AI summary needs an OpenAI key. In your `.env`, fill in:
+
+```
+OPENAI_API_KEY=your-key
+OPENAI_MODEL=gpt-5-nano
+```
+
+Without them, everything else works and `GET /api/expenses/summary` answers 503 ("AI summary is not configured"). Never commit `.env`.
