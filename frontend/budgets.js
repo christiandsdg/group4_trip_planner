@@ -15,6 +15,9 @@ let editingId = null;
 // Trip names by id, so a budget can show "Lisbon" instead of "trip 1".
 let tripNames = {};
 
+// True while a save or a delete is running: the buttons wait until it is done.
+let busy = false;
+
 // Turn the API's error answer into a sentence for the user.
 async function errorText(response) {
   try {
@@ -138,6 +141,9 @@ async function budgetCard(budget) {
 }
 
 function startEditing(budget) {
+  if (busy) {
+    return;
+  }
   editingId = budget.id;
   tripSelect.value = budget.trip_id;
   limitInput.value = budget.limit_amount;
@@ -154,25 +160,40 @@ function stopEditing() {
 }
 
 async function deleteBudget(budget) {
+  if (busy) {
+    return;
+  }
   if (!confirm(`Delete the budget for ${tripNames[budget.trip_id]}?`)) {
     return;
   }
-  const response = await fetch(`${API_URL}/api/budgets/${budget.id}`, {
-    method: "DELETE",
-  });
-  if (response.ok) {
-    formMessage.textContent = "Budget deleted.";
-    if (editingId === budget.id) {
-      stopEditing();
+  busy = true;
+  try {
+    const response = await fetch(`${API_URL}/api/budgets/${budget.id}`, {
+      method: "DELETE",
+    });
+    if (response.ok) {
+      formMessage.textContent = "Budget deleted.";
+      if (editingId === budget.id) {
+        stopEditing();
+      }
+      await loadBudgets();
+    } else {
+      formMessage.textContent = `Could not delete: ${await errorText(response)}`;
     }
-    loadBudgets();
-  } else {
-    formMessage.textContent = `Could not delete: ${await errorText(response)}`;
+  } catch (error) {
+    formMessage.textContent = "Could not reach the API.";
+    console.error(error);
+  } finally {
+    busy = false;
   }
 }
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (busy) {
+    return;
+  }
+  busy = true;
   saveButton.disabled = true;
 
   // The API wants money as a decimal string, like "1000.00".
@@ -197,7 +218,7 @@ form.addEventListener("submit", async (event) => {
       formMessage.textContent =
         editingId === null ? "Budget created." : "Budget saved.";
       stopEditing();
-      loadBudgets();
+      await loadBudgets();
     } else {
       formMessage.textContent = `Could not save: ${await errorText(response)}`;
     }
@@ -205,11 +226,15 @@ form.addEventListener("submit", async (event) => {
     formMessage.textContent = "Could not reach the API.";
     console.error(error);
   } finally {
+    busy = false;
     saveButton.disabled = false;
   }
 });
 
 cancelButton.addEventListener("click", () => {
+  if (busy) {
+    return;
+  }
   stopEditing();
   formMessage.textContent = "";
 });
