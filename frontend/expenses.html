@@ -17,11 +17,13 @@
     <a href="./expenses.html" aria-current="page">Expenses</a>
   </nav>
   <main>
-    <section aria-labelledby="trip-heading">
-      <h2 id="trip-heading">Trip</h2>
-      <label for="trip-select">Choose a trip</label>
+    <section aria-labelledby="expenses-heading">
+      <h2 id="expenses-heading">Expenses</h2>
+      <label for="trip-select">Trip</label>
       <select id="trip-select"></select>
       <p id="trip-message" role="status"></p>
+      <p id="expenses-message" role="status"></p>
+      <div id="expenses-list"></div>
     </section>
 
     <section aria-labelledby="form-heading">
@@ -43,12 +45,6 @@
         <button id="cancel-edit" type="button" hidden>Cancel editing</button>
       </form>
       <p id="form-message" role="status"></p>
-    </section>
-
-    <section aria-labelledby="expenses-heading">
-      <h2 id="expenses-heading">Expenses</h2>
-      <p id="expenses-message" role="status"></p>
-      <div id="expenses-list"></div>
     </section>
 
     <section aria-labelledby="settle-heading">
