@@ -259,3 +259,39 @@ nav button[aria-pressed="false"] {
 #dashboard-page {
   grid-template-columns: 1fr;
 }
+nav {
+  flex-wrap: wrap;
+}
+
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 12px 20px;
+  border: 1px solid #2c4150;
+  border-radius: 12px;
+  background: transparent;
+  color: #68ead1;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: #1b3540;
+}
+
+nav a[aria-current="page"] {
+  background: var(--accent);
+  color: #09241f;
+  border-color: transparent;
+}
+
+nav a:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 4px;
+}
+
+.trip-card button + button {
+  margin-left: 8px;
+}
