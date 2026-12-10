@@ -8,6 +8,27 @@ Every module links its data to a traveler, so travelers are the app's user manag
 
 **Tech stack:** one FastAPI application with a router per module, one shared database, an HTML, CSS and JavaScript frontend that calls the API, Docker Compose, GitHub Actions for continuous integration, and a deployment on Azure.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>HTML, CSS and JavaScript pages"]
+
+    subgraph compose["Docker Compose"]
+        api["FastAPI app<br/>one router per module"]
+        db[("PostgreSQL<br/>shared database")]
+    end
+
+    actions["GitHub Actions<br/>tests and builds the image"]
+    azure["Azure<br/>the app online"]
+
+    browser -- "HTTP /api/..." --> api
+    api -- "SQLAlchemy" --> db
+    actions -- "deploys on every merge into main" --> azure
+```
+
+The browser loads the pages, which FastAPI serves from `frontend/`, and each page calls its module's routes under `/api/<module>`. The API reads and writes one PostgreSQL database. Locally, Docker Compose runs the API and the database together. On every merge into `main`, GitHub Actions runs the tests, builds the Docker image and deploys it to Azure.
+
 ## Team
 
 | Member    | GitHub            | Module                | Shared job                 |
