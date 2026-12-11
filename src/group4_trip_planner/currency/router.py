@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -39,7 +39,7 @@ class NewExchangeRate(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def currencies_must_differ(self) -> "NewExchangeRate":
+    def currencies_must_differ(self) -> Self:
         if self.from_currency == self.to_currency:
             raise ValueError("The currencies must be different.")
         return self

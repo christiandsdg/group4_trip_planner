@@ -1,5 +1,6 @@
-# Builds the Docker image on every pull request, so a broken Dockerfile
-# is caught before merging, not when deploying to Azure.
+# Builds both Docker images on every pull request (the API and the nginx
+# website), so a broken Dockerfile is caught before merging, not when
+# deploying to Azure.
 name: Docker build
 
 on:
@@ -15,8 +16,15 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v4
 
-      - name: Build the image (without pushing it)
+      - name: Build the API image (without pushing it)
         uses: docker/build-push-action@v6
         with:
           context: .
+          push: false
+
+      - name: Build the website image (without pushing it)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
           push: false

@@ -8,6 +8,38 @@ Every module links its data to a traveler, so travelers are the app's user manag
 
 **Tech stack:** one FastAPI application with a router per module, one shared database, an HTML, CSS and JavaScript frontend that calls the API, Docker Compose, GitHub Actions for continuous integration, and a deployment on Azure.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>HTML, CSS and JavaScript pages"]
+
+    subgraph azure["Azure (rg-smd-g4, West Europe)"]
+        subgraph env["Container Apps environment smd-g4-env"]
+            web["trip-planner-web<br/>nginx: pages + reverse proxy"]
+            api["trip-planner<br/>FastAPI, one router per module"]
+        end
+        db[("smd-g4-trip-db<br/>Azure PostgreSQL")]
+    end
+
+    subgraph github["GitHub"]
+        actions["GitHub Actions<br/>tests, builds both images, deploys"]
+        ghcr["ghcr.io<br/>API and web images"]
+    end
+
+    openai["OpenAI API<br/>optional AI summary"]
+
+    browser -- "HTTPS: pages and /api/..." --> web
+    web -- "/api/... forwarded" --> api
+    api -- "SQLAlchemy (SSL)" --> db
+    api -. "summary text" .-> openai
+    actions -- "pushes images" --> ghcr
+    actions -- "az containerapp update" --> azure
+    ghcr -- "images pulled" --> env
+```
+
+The browser only talks to the website, `trip-planner-web`. That is nginx, which serves the pages from `frontend/` and forwards every request under `/api/` to the API, `trip-planner`. So the pages and the API share one address and need no CORS. The API has one router per module under `/api/<module>`, reads and writes one PostgreSQL database, and calls OpenAI only for the optional AI summary. Locally, `docker compose up` runs the same three pieces: `web` (http://localhost:8080), `api` (http://localhost:8000) and `db`. On every merge into `main`, GitHub Actions runs the tests, builds both images, pushes them to ghcr.io and updates both Container Apps. The details are under [Deployment](#deployment).
+
 ## Team
 
 | Member    | GitHub            | Module                | Shared job                 |
@@ -95,14 +127,14 @@ uv run --env-file .env fastapi dev src/group4_trip_planner/main.py
 
 Open the address the terminal prints (normally http://127.0.0.1:8000). The interactive documentation, where every endpoint can be tried, is at http://127.0.0.1:8000/docs.
 
-**Everything in Docker** (database and API together):
+**Everything in Docker** (database, API and website together):
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-The API runs at http://localhost:8000/docs. Stop it with Ctrl+C and `docker compose down`.
+The website runs at http://localhost:8080 (nginx, which forwards `/api/` to the API) and the API's documentation at http://localhost:8000/docs. Stop it with Ctrl+C and `docker compose down`.
 
 ## Running the frontend
 
@@ -131,5 +163,63 @@ The app reads its settings from environment variables. Locally they come from `.
 | `POSTGRES_DB` | `compose.yaml` (db) | for Docker Compose | `trip_planner` | Name of the local database. |
 | `OPENAI_API_KEY` | API (`ai.py`) | no | *(empty)* | Key for the AI summary. Without it, `GET /api/expenses/summary` answers 503. |
 | `OPENAI_MODEL` | API (`ai.py`) | no | `gpt-5-nano` | Model used for the AI summary. |
+| `API_ADDRESS` | web (nginx) | yes, set in `compose.yaml` | `http://api:8000` | Where nginx forwards `/api/` requests. In Azure: the API Container App's https address. |
 
 With `docker compose up`, Compose builds `DATABASE_URL` itself from the three `POSTGRES_*` values, so the API container always talks to the `db` container.
+
+
+## Deployment
+
+The product runs on Azure, in the resource group `rg-smd-g4` (West Europe):
+
+- **Frontend:** https://trip-planner-web.mangomeadow-c95721f5.westeurope.azurecontainerapps.io
+- **API:** https://trip-planner.mangomeadow-c95721f5.westeurope.azurecontainerapps.io/ (interactive documentation at `/docs`)
+
+### Azure resources
+
+| Resource | Type | What it is for |
+|---|---|---|
+| `trip-planner-web` | Container App | The website: the nginx image of the Compose `web` service. Serves the pages and forwards `/api/` to the API. Ingress on port 80. |
+| `trip-planner` | Container App | The API: the FastAPI image of the Compose `api` service. Ingress on port 8000. |
+| `smd-g4-env` | Container Apps environment (Consumption plan) | The shared environment both Container Apps run in. |
+| `smd-g4-trip-db` | Azure Database for PostgreSQL flexible server | The database. Burstable B1ms (1 vCore, 2 GiB), 32 GiB storage. |
+| `smd-g4-github` | User-assigned managed identity | Lets GitHub Actions log in to Azure without a password (federated credential, OpenID Connect). Contributor on `rg-smd-g4`. |
+
+The images are stored in GitHub's container registry: `ghcr.io/christiandsdg/group4_trip_planner` (API) and `ghcr.io/christiandsdg/group4_trip_planner-web` (website). Both packages are public, so Azure can pull them without a login.
+
+### How a deployment happens
+
+On every merge into `main`, the workflow `.github/workflows/deploy.yml`:
+
+1. runs the tests;
+2. builds both images (`Dockerfile` for the API, `web/Dockerfile` for the website) and pushes them to ghcr.io, tagged with the commit SHA and `latest`;
+3. logs in to Azure as `smd-g4-github`;
+4. runs `az containerapp update` for `trip-planner`, then for `trip-planner-web`, with the new images.
+
+It can also be started by hand from the Actions tab (Run workflow). On every pull request, `docker.yml` builds both images and `ci.yml` runs Ruff and the tests.
+
+### Configuration in Azure
+
+The settings are stored in the Container Apps, never in the repository:
+
+| Container App | Setting | Value |
+|---|---|---|
+| `trip-planner` | `DATABASE_URL` (secret) | The Azure PostgreSQL server, ending in `?sslmode=require`. |
+| `trip-planner` | `OPENAI_API_KEY` (secret), `OPENAI_MODEL` | For the AI summary. |
+| `trip-planner-web` | `API_ADDRESS` | `https://trip-planner.mangomeadow-c95721f5.westeurope.azurecontainerapps.io`, without a slash at the end (with one, nginx would drop `/api` from the path). |
+
+Both apps keep at least 1 replica running, and their health probes use the ingress port (8000 for the API, 80 for the website).
+
+### Cost
+
+Estimated monthly cost at pay-as-you-go list prices (December 2026, in USD):
+
+| Resource | Basis | ≈ per month |
+|---|---|---|
+| Container Apps (both) | 2 replicas × 0.25 vCPU and 0.5 GiB, always on, almost always idle. The first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests per month are free. | $10 |
+| PostgreSQL, B1ms compute | Burstable, always on | $15 |
+| PostgreSQL, storage | 32 GiB | $4 |
+| Managed identity, environment, ghcr.io | No charge | $0 |
+| **Total** | | **≈ $30** |
+
+To spend less when nobody is using the product, the Container Apps can be scaled to 0 replicas (the first request then takes a few seconds to start them) and the database can be stopped from the portal (storage is still charged while it is stopped).
