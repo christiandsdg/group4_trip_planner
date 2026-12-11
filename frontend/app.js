@@ -412,33 +412,10 @@ async function loadDashboardTrips() {
 
     if (requestId !== dashboardTripsRequest) return;
 
-        for (const trip of trips) {
-      const card = document.createElement("article");
-      card.className = "trip-card";
-
-      const title = document.createElement("h3");
-      title.textContent = trip.name;
-
-      const destination = document.createElement("p");
-      destination.textContent = trip.destination;
-
-      const dates = document.createElement("p");
-      dates.textContent = `${trip.start_date} → ${trip.end_date}`;
-
-      const detailsButton = document.createElement("button");
-      detailsButton.type = "button";
-      detailsButton.textContent = "View details";
-      detailsButton.addEventListener("click", () => showTripDetails(trip));
-
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.textContent = "Delete";
-      deleteButton.addEventListener("click", () =>
-        deleteTrip(trip, deleteButton)
+         for (const trip of trips) {
+      select.add(
+        new Option(`${trip.name} (#${trip.id})`, String(trip.id))
       );
-
-      card.append(title, destination, dates, detailsButton, deleteButton);
-      tripsList.append(card);
     }
 
     select.disabled = trips.length === 0;
