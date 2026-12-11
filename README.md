@@ -14,20 +14,31 @@ Every module links its data to a traveler, so travelers are the app's user manag
 flowchart LR
     browser["Browser<br/>HTML, CSS and JavaScript pages"]
 
-    subgraph compose["Docker Compose"]
-        api["FastAPI app<br/>one router per module"]
-        db[("PostgreSQL<br/>shared database")]
+    subgraph azure["Azure (rg-smd-g4, West Europe)"]
+        subgraph env["Container Apps environment smd-g4-env"]
+            web["trip-planner-web<br/>nginx: pages + reverse proxy"]
+            api["trip-planner<br/>FastAPI, one router per module"]
+        end
+        db[("smd-g4-trip-db<br/>Azure PostgreSQL")]
     end
 
-    actions["GitHub Actions<br/>tests and builds the image"]
-    azure["Azure<br/>the app online"]
+    subgraph github["GitHub"]
+        actions["GitHub Actions<br/>tests, builds both images, deploys"]
+        ghcr["ghcr.io<br/>API and web images"]
+    end
 
-    browser -- "HTTP /api/..." --> api
-    api -- "SQLAlchemy" --> db
-    actions -- "deploys on every merge into main" --> azure
+    openai["OpenAI API<br/>optional AI summary"]
+
+    browser -- "HTTPS: pages and /api/..." --> web
+    web -- "/api/... forwarded" --> api
+    api -- "SQLAlchemy (SSL)" --> db
+    api -. "summary text" .-> openai
+    actions -- "pushes images" --> ghcr
+    actions -- "az containerapp update" --> azure
+    ghcr -- "images pulled" --> env
 ```
 
-The browser loads the pages, which FastAPI serves from `frontend/`, and each page calls its module's routes under `/api/<module>`. The API reads and writes one PostgreSQL database. Locally, Docker Compose runs the API and the database together. On every merge into `main`, GitHub Actions runs the tests, builds the Docker image and deploys it to Azure.
+The browser only talks to the website, `trip-planner-web`. That is nginx, which serves the pages from `frontend/` and forwards every request under `/api/` to the API, `trip-planner`. So the pages and the API share one address and need no CORS. The API has one router per module under `/api/<module>`, reads and writes one PostgreSQL database, and calls OpenAI only for the optional AI summary. Locally, `docker compose up` runs the same three pieces: `web` (http://localhost:8080), `api` (http://localhost:8000) and `db`. On every merge into `main`, GitHub Actions runs the tests, builds both images, pushes them to ghcr.io and updates both Container Apps. The details are under [Deployment](#deployment).
 
 ## Team
 
