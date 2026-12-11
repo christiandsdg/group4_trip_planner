@@ -22,7 +22,7 @@ async function loadTrips() {
       ? ""
       : "No trips yet. Create your first trip!";
 
-    for (const trip of trips) {
+     for (const trip of trips) {
       const card = document.createElement("article");
       card.className = "trip-card";
 
@@ -36,12 +36,19 @@ async function loadTrips() {
       dates.textContent = `${trip.start_date} → ${trip.end_date}`;
 
       const detailsButton = document.createElement("button");
-detailsButton.type = "button";
-detailsButton.textContent = "View details";
-detailsButton.addEventListener("click", () => showTripDetails(trip));
+      detailsButton.type = "button";
+      detailsButton.textContent = "View details";
+      detailsButton.addEventListener("click", () => showTripDetails(trip));
 
-card.append(title, destination, dates, detailsButton);
-tripsList.append(card);
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () =>
+        deleteTrip(trip, deleteButton)
+      );
+
+      card.append(title, destination, dates, detailsButton, deleteButton);
+      tripsList.append(card);
     }
   } catch (error) {
     tripsMessage.textContent =
@@ -405,10 +412,33 @@ async function loadDashboardTrips() {
 
     if (requestId !== dashboardTripsRequest) return;
 
-    for (const trip of trips) {
-      select.add(
-        new Option(`${trip.name} (#${trip.id})`, String(trip.id))
+        for (const trip of trips) {
+      const card = document.createElement("article");
+      card.className = "trip-card";
+
+      const title = document.createElement("h3");
+      title.textContent = trip.name;
+
+      const destination = document.createElement("p");
+      destination.textContent = trip.destination;
+
+      const dates = document.createElement("p");
+      dates.textContent = `${trip.start_date} → ${trip.end_date}`;
+
+      const detailsButton = document.createElement("button");
+      detailsButton.type = "button";
+      detailsButton.textContent = "View details";
+      detailsButton.addEventListener("click", () => showTripDetails(trip));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () =>
+        deleteTrip(trip, deleteButton)
       );
+
+      card.append(title, destination, dates, detailsButton, deleteButton);
+      tripsList.append(card);
     }
 
     select.disabled = trips.length === 0;
@@ -698,5 +728,60 @@ async function loadDashboardExpenses(tripId, container) {
     container.textContent =
       "Could not load expense balances. Select the trip again to retry.";
     console.error(error);
+  }
+}
+async function deleteTrip(trip, button) {
+  if (savingTrip || addingTraveler) {
+    tripsMessage.textContent = "Wait for the current change to finish.";
+    return;
+  }
+
+  if (!window.confirm(`Delete "${trip.name}"? This cannot be undone.`)) {
+    return;
+  }
+
+  savingTrip = true;
+  button.disabled = true;
+  travelerForm.inert = true;
+  tripsMessage.textContent = "Deleting trip...";
+
+  try {
+    const response = await fetch(`${API_URL}/api/trips/${trip.id}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok && response.status !== 404) {
+      const body = await response.json().catch(() => null);
+      const fallback = response.status === 409
+        ? "This trip still has bookings, budgets or expenses. Remove those first."
+        : `Could not delete the trip (${response.status}).`;
+
+      tripsMessage.textContent =
+        typeof body?.detail === "string" ? body.detail : fallback;
+      return;
+    }
+
+    // Clear details and ignore pending responses for the deleted trip.
+    if (selectedTrip?.id === trip.id) {
+      detailsRequest++;
+      travelerOptionsRequest++;
+      selectedTrip = null;
+      document.getElementById("trip-details").hidden = true;
+      editForm.reset();
+    }
+
+    await Promise.all([loadTrips(), loadDashboardTrips()]);
+
+    tripsMessage.textContent = response.status === 404
+      ? "This trip was already removed. The list has been refreshed."
+      : "Trip deleted.";
+  } catch (error) {
+    tripsMessage.textContent =
+      "Could not confirm deletion. Refresh trips before trying again.";
+    console.error(error);
+  } finally {
+    savingTrip = false;
+    button.disabled = false;
+    travelerForm.inert = false;
   }
 }
