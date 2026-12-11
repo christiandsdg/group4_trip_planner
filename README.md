@@ -116,14 +116,14 @@ uv run --env-file .env fastapi dev src/group4_trip_planner/main.py
 
 Open the address the terminal prints (normally http://127.0.0.1:8000). The interactive documentation, where every endpoint can be tried, is at http://127.0.0.1:8000/docs.
 
-**Everything in Docker** (database and API together):
+**Everything in Docker** (database, API and website together):
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-The API runs at http://localhost:8000/docs. Stop it with Ctrl+C and `docker compose down`.
+The website runs at http://localhost:8080 (nginx, which forwards `/api/` to the API) and the API's documentation at http://localhost:8000/docs. Stop it with Ctrl+C and `docker compose down`.
 
 ## Running the frontend
 
@@ -152,5 +152,6 @@ The app reads its settings from environment variables. Locally they come from `.
 | `POSTGRES_DB` | `compose.yaml` (db) | for Docker Compose | `trip_planner` | Name of the local database. |
 | `OPENAI_API_KEY` | API (`ai.py`) | no | *(empty)* | Key for the AI summary. Without it, `GET /api/expenses/summary` answers 503. |
 | `OPENAI_MODEL` | API (`ai.py`) | no | `gpt-5-nano` | Model used for the AI summary. |
+| `API_ADDRESS` | web (nginx) | yes, set in `compose.yaml` | `http://api:8000` | Where nginx forwards `/api/` requests. In Azure: the API Container App's https address. |
 
 With `docker compose up`, Compose builds `DATABASE_URL` itself from the three `POSTGRES_*` values, so the API container always talks to the `db` container.
