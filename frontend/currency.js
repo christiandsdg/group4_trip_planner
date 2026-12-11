@@ -116,7 +116,7 @@ async function loadRates() {
             deleteButton.textContent = "Delete";
             deleteButton.addEventListener("click", () => deleteRate(rate.id));
 
-            item.append(description, editButton, deleteButton);
+            item.append(description, editButton, " ", deleteButton);
             ratesList.appendChild(item);
         }
     } catch (error) {

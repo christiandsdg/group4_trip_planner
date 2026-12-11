@@ -160,3 +160,19 @@ def test_convert_missing_exchange_rate(client):
     )
 
     assert response.status_code == 404
+
+
+def test_convert_reverse_currency(client):
+    create_rate(client)
+
+    response = client.post(
+        "/api/currency/convert",
+        json={
+            "from_currency": "USD",
+            "to_currency": "EUR",
+            "amount": "110.00",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["converted_amount"] == "100.00"

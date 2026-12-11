@@ -165,11 +165,21 @@ class CurrencyConversion(BaseModel):
     to_currency: str = Field(min_length=3, max_length=3)
 
 
+class ConversionResult(BaseModel):
+    """What the API returns after converting a currency."""
+
+    amount: Decimal
+    from_currency: str
+    to_currency: str
+    rate: Decimal
+    converted_amount: Decimal
+
+
 @router.post("/convert")
 def convert_currency(
     conversion: CurrencyConversion,
     session: SessionDep,
-):
+) -> ConversionResult:
     from_currency = conversion.from_currency.upper()
     to_currency = conversion.to_currency.upper()
 
@@ -183,20 +193,30 @@ def convert_currency(
             )
         )
 
-        if exchange_rate is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Exchange rate not found.",
+        if exchange_rate is not None:
+            rate = exchange_rate.rate
+        else:
+            reverse_rate = session.scalar(
+                select(ExchangeRate).where(
+                    ExchangeRate.from_currency == to_currency,
+                    ExchangeRate.to_currency == from_currency,
+                )
             )
 
-        rate = exchange_rate.rate
+            if reverse_rate is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Exchange rate not found.",
+                )
+
+            rate = Decimal(1) / reverse_rate.rate
 
     converted_amount = (conversion.amount * rate).quantize(Decimal("0.01"))
 
-    return {
-        "amount": conversion.amount,
-        "from_currency": from_currency,
-        "to_currency": to_currency,
-        "rate": rate,
-        "converted_amount": converted_amount,
-    }
+    return ConversionResult(
+        amount=conversion.amount,
+        from_currency=from_currency,
+        to_currency=to_currency,
+        rate=rate,
+        converted_amount=converted_amount,
+    )
