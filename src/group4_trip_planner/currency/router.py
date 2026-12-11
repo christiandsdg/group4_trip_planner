@@ -90,3 +90,113 @@ def list_exchange_rates(session: SessionDep) -> list[ExchangeRateOut]:
         )
         for rate in rates
     ]
+
+
+@router.get("/{rate_id}")
+def get_exchange_rate(rate_id: int, session: SessionDep) -> ExchangeRateOut:
+    rate = session.get(ExchangeRate, rate_id)
+
+    if rate is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Exchange rate not found.",
+        )
+
+    return ExchangeRateOut(
+        id=rate.id,
+        from_currency=rate.from_currency,
+        to_currency=rate.to_currency,
+        rate=rate.rate,
+    )
+
+
+@router.put("/{rate_id}")
+def update_exchange_rate(
+    rate_id: int,
+    new_rate: NewExchangeRate,
+    session: SessionDep,
+) -> ExchangeRateOut:
+    rate = session.get(ExchangeRate, rate_id)
+
+    if rate is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Exchange rate not found.",
+        )
+
+    rate.from_currency = new_rate.from_currency
+    rate.to_currency = new_rate.to_currency
+    rate.rate = new_rate.rate
+
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="An exchange rate for this currency pair already exists.",
+        ) from exc
+
+    return ExchangeRateOut(
+        id=rate.id,
+        from_currency=rate.from_currency,
+        to_currency=rate.to_currency,
+        rate=rate.rate,
+    )
+
+
+@router.delete("/{rate_id}", status_code=204)
+def delete_exchange_rate(rate_id: int, session: SessionDep) -> None:
+    rate = session.get(ExchangeRate, rate_id)
+
+    if rate is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Exchange rate not found.",
+        )
+
+    session.delete(rate)
+    session.commit()
+
+
+class CurrencyConversion(BaseModel):
+    amount: Decimal = Field(gt=0)
+    from_currency: str = Field(min_length=3, max_length=3)
+    to_currency: str = Field(min_length=3, max_length=3)
+
+
+@router.post("/convert")
+def convert_currency(
+    conversion: CurrencyConversion,
+    session: SessionDep,
+):
+    from_currency = conversion.from_currency.upper()
+    to_currency = conversion.to_currency.upper()
+
+    if from_currency == to_currency:
+        rate = Decimal(1)
+    else:
+        exchange_rate = session.scalar(
+            select(ExchangeRate).where(
+                ExchangeRate.from_currency == from_currency,
+                ExchangeRate.to_currency == to_currency,
+            )
+        )
+
+        if exchange_rate is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Exchange rate not found.",
+            )
+
+        rate = exchange_rate.rate
+
+    converted_amount = (conversion.amount * rate).quantize(Decimal("0.01"))
+
+    return {
+        "amount": conversion.amount,
+        "from_currency": from_currency,
+        "to_currency": to_currency,
+        "rate": rate,
+        "converted_amount": converted_amount,
+    }
