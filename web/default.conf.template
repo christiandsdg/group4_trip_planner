@@ -1,0 +1,18 @@
+server {
+    listen 80;
+
+    # The pages: index.html, budgets.html, app.js, styles.css...
+    root /usr/share/nginx/html;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # Everything under /api/ goes to the API, unchanged.
+    # API_ADDRESS is http://api:8000 in Compose and the API's https address on Azure.
+    location /api/ {
+        proxy_pass ${API_ADDRESS};
+        proxy_ssl_server_name on;
+    }
+}
