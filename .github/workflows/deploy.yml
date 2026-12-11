@@ -1,7 +1,9 @@
-# On every merge into main: run the tests, then build the Docker image, push it
-# to GitHub's container registry and deploy it to our Azure Container App.
-# One-time setup, already done: the ghcr.io package is public (so Azure can pull
-# it without a login) and the Container App's ingress target port is 8000.
+# On every merge into main: run the tests, then build the two Docker images
+# (the API and the nginx website), push them to GitHub's container registry
+# and deploy each one to its Azure Container App.
+# One-time setup, already done: both ghcr.io packages are public (so Azure can
+# pull them without a login); the API's ingress target port is 8000 and the
+# website's is 80, and the website has API_ADDRESS set to the API's address.
 name: Deploy to Azure
 
 on:
@@ -11,11 +13,12 @@ on:
 
 permissions:
   contents: read # check out the code
-  packages: write # push the image to ghcr.io
+  packages: write # push the images to ghcr.io
   id-token: write # log in to Azure without a password (federated credential)
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
+  WEB_IMAGE: ghcr.io/${{ github.repository }}-web
 
 jobs:
   test:
@@ -47,7 +50,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push the image
+      - name: Build and push the API image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -56,6 +59,16 @@ jobs:
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
 
+      - name: Build and push the website image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
+          push: true
+          tags: |
+            ${{ env.WEB_IMAGE }}:${{ github.sha }}
+            ${{ env.WEB_IMAGE }}:latest
+
       - name: Log in to Azure as smd-g4-github
         uses: azure/login@v2
         with:
@@ -63,9 +76,16 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Deploy the new image to the Container App
+      - name: Deploy the new API image
         run: |
           az containerapp update \
             --name trip-planner \
             --resource-group rg-smd-g4 \
             --image ${{ env.IMAGE }}:${{ github.sha }}
+
+      - name: Deploy the new website image
+        run: |
+          az containerapp update \
+            --name trip-planner-web \
+            --resource-group rg-smd-g4 \
+            --image ${{ env.WEB_IMAGE }}:${{ github.sha }}
