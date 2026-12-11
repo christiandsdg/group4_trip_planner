@@ -1,0 +1,78 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Currency · Trip Planner</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./currency.js" defer></script>
+</head>
+<body>
+    <header>
+        <h1>Trip Planner</h1>
+        <p>Manage exchange rates and convert currencies for your trips.</p>
+    </header>
+
+    <nav aria-label="Main navigation">
+        <a href="./index.html">Trips &amp; Dashboard</a>
+        <a href="./travelers.html">Travelers</a>
+        <a href="./bookings.html">Bookings</a>
+        <a href="./budgets.html">Budgets</a>
+        <a href="./expenses.html">Expenses</a>
+        <a href="./currency.html" aria-current="page">Currency</a>
+    </nav>
+
+    <main>
+        <section aria-labelledby="convert-heading">
+            <h2 id="convert-heading">Convert currency</h2>
+
+            <form id="convert-form">
+                <label for="convert-amount">Amount</label>
+                <input id="convert-amount" type="number"
+                       min="0.01" step="0.01" required>
+
+                <label for="convert-from">From currency</label>
+                <input id="convert-from" type="text"
+                       maxlength="3" placeholder="EUR" required>
+
+                <label for="convert-to">To currency</label>
+                <input id="convert-to" type="text"
+                       maxlength="3" placeholder="USD" required>
+
+                <button type="submit" id="convert-button">Convert</button>
+            </form>
+
+            <p id="convert-message" role="status"></p>
+        </section>
+
+        <section aria-labelledby="rate-heading">
+            <h2 id="rate-heading">Add an exchange rate</h2>
+
+            <form id="rate-form">
+                <label for="rate-from">From currency</label>
+                <input id="rate-from" type="text"
+                       maxlength="3" placeholder="EUR" required>
+
+                <label for="rate-to">To currency</label>
+                <input id="rate-to" type="text"
+                       maxlength="3" placeholder="USD" required>
+
+                <label for="exchange-rate">Exchange rate</label>
+                <input id="exchange-rate" type="number"
+                       min="0.000001" step="any" required>
+
+                <button type="submit" id="rate-button">Save rate</button>
+            </form>
+
+            <p id="rate-message" role="status"></p>
+        </section>
+
+        <section aria-labelledby="rates-heading">
+            <h2 id="rates-heading">Saved exchange rates</h2>
+            <p id="rates-message" role="status"></p>
+            <div id="rates-list"></div>
+        </section>
+    </main>
+</body>
+</html>
